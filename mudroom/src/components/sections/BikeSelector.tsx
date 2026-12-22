@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { motion } from "motion/react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Check } from "lucide-react";
 import { BIKES, COMPATIBILITY, getBike, type BikeId } from "@/lib/bikes";
 import { BikeArt } from "@/components/product/BikeArt";
+import { Stage } from "@/components/three/Stage";
+import { useScrub } from "@/components/three/useScrub";
 import { Reveal, TextReveal } from "@/components/ui/Reveal";
 import { Mono, Section, SectionMarker, SpecRow } from "@/components/ui/Primitives";
 import { cn } from "@/components/ui/cn";
@@ -51,22 +52,7 @@ export function BikeSelector() {
       <div className="mt-8 grid gap-8 lg:grid-cols-[1.25fr_1fr]">
         {/* the bike, in the bay */}
         <Reveal className="relative">
-          <div className="plate relative overflow-hidden rounded-[5px] border border-[var(--edge)]">
-            {/* bay outline: the envelope the bike has to live in */}
-            <div className="absolute inset-6 rounded-[3px] border border-dashed border-hivis/25" aria-hidden />
-            <div className="absolute inset-x-6 bottom-6 h-px bg-hivis/40" aria-hidden />
-            <Mono className="absolute left-7 top-8 text-hivis/50">Bay envelope</Mono>
-
-            <motion.div
-              key={bike.id}
-              initial={{ opacity: 0, x: -24 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className="px-10 pb-6 pt-14 sm:px-14"
-            >
-              <BikeArt bikeId={bike.id} dirt={0} wet={false} />
-            </motion.div>
-          </div>
+          <Turntable id={id} />
           <p className="mt-3 text-sm leading-relaxed text-concrete/45">{bike.blurb}</p>
         </Reveal>
 
@@ -126,5 +112,69 @@ export function BikeSelector() {
         </Reveal>
       </div>
     </Section>
+  );
+}
+
+/** Turns with the page and under a finger; a new bike rolls the old one out. */
+function Turntable({ id }: { id: BikeId }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const scrub = useScrub(ref, "pass");
+  const s = useRef({ shown: id, want: id, out: 0, inn: 0, yaw: 0, vel: 0, drag: false, x: 0 });
+  useEffect(() => {
+    s.current.want = id;
+  }, [id]);
+  const down = (e: PointerEvent<HTMLDivElement>) => {
+    s.current.drag = true;
+    s.current.x = e.clientX;
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const move = (e: PointerEvent) => {
+    const c = s.current;
+    if (!c.drag) return;
+    const d = (e.clientX - c.x) * 0.0085;
+    c.x = e.clientX;
+    c.yaw += d;
+    c.vel = d * 40;
+  };
+  const up = () => { s.current.drag = false; };
+  return (
+    <div ref={ref} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} className="cursor-grab touch-pan-y select-none active:cursor-grabbing">
+      <Stage
+        className="aspect-[4/3] rounded-[8px] sm:aspect-[16/10]"
+        label={`${getBike(id).name} bike, three-dimensional view`}
+        fallback={<BikeArt bikeId={id} />}
+        draw={(k, dt, _n, reduced) => {
+          const c = s.current;
+          if (reduced) c.shown = c.want;
+          if (c.want !== c.shown) {
+            c.out += dt / 0.5;
+            if (c.out >= 1) {
+              // off frame: swap, then the next one rolls in
+              c.shown = c.want;
+              c.out = 0;
+              c.inn = 1;
+            }
+          } else {
+            c.out = Math.max(0, c.out - dt / 0.5);
+            c.inn = Math.max(0, c.inn - dt / 0.8);
+          }
+          if (!c.drag) {
+            c.yaw += c.vel * dt;
+            c.vel *= Math.exp(-dt * 3);
+          }
+          const x = c.out * c.out * 4.2 - c.inn ** 3 * 4.2;
+          const turn = reduced ? 0.3 : k.mix(1.0, -0.75, scrub.current.p);
+          const yaw = (turn + c.yaw) * (1 - Math.min(1, Math.abs(x) * 0.8));
+          return {
+            ...k.REST,
+            machine: false, bike: c.shown, bikeX: x, bikeYaw: yaw, dirt: 0,
+            steer: -yaw * 0.16,
+            shot: { pos: [0.25, 0.9, 4.1], look: [0, 0.53, 0], fov: 24 },
+          };
+        }}
+      >
+        <Mono className="pointer-events-none absolute bottom-4 left-4 text-concrete/50">Drag to turn</Mono>
+      </Stage>
+    </div>
   );
 }

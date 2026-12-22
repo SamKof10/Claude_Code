@@ -1,10 +1,11 @@
 "use client";
 
-import { motion } from "motion/react";
-import { Reveal, TextReveal } from "@/components/ui/Reveal";
-import { Mono, Section, SectionMarker } from "@/components/ui/Primitives";
-
-const EASE = [0.22, 1, 0.36, 1] as const;
+import { useRef } from "react";
+import { WashScene } from "@/components/product/WashScene";
+import { Stage } from "@/components/three/Stage";
+import { cue, useScrub } from "@/components/three/useScrub";
+import { Mono, SectionMarker } from "@/components/ui/Primitives";
+import type { Shot } from "@/three/engine";
 
 const STEPS = [
   {
@@ -33,140 +34,92 @@ const STEPS = [
   },
 ];
 
-/* Each step gets its own loop. They are deliberately small and cheap —
-   four copies of the hero scene running at once would cost more than the
-   whole rest of the page. */
-function StepArt({ index }: { index: number }) {
-  const shell = (
-    <>
-      <rect x="6" y="14" width="108" height="58" rx="3" fill="#151a1d" stroke="#2a3134" strokeWidth="1.5" />
-      <rect x="2" y="8" width="116" height="8" rx="2" fill="#333c41" />
-      <rect x="6" y="72" width="108" height="3" fill="#c8f249" opacity="0.65" />
-    </>
-  );
+const N = STEPS.length;
 
-  return (
-    <svg viewBox="0 0 120 84" className="h-20 w-full" aria-hidden>
-      {shell}
-
-      {index === 0 ? (
-        <motion.g
-          initial={{ x: -46, opacity: 0 }}
-          whileInView={{ x: 0, opacity: 1 }}
-          viewport={{ once: false, margin: "-20%" }}
-          transition={{ duration: 1.1, ease: EASE, repeat: Infinity, repeatDelay: 0.7 }}
-        >
-          <MiniBike />
-        </motion.g>
-      ) : null}
-
-      {index === 1 ? (
-        <>
-          <MiniBike />
-          <motion.rect
-            x="6"
-            y="14"
-            width="108"
-            fill="#252c30"
-            initial={{ height: 4 }}
-            whileInView={{ height: 58 }}
-            viewport={{ once: false, margin: "-20%" }}
-            transition={{ duration: 1, ease: EASE, repeat: Infinity, repeatType: "reverse", repeatDelay: 0.5 }}
-          />
-        </>
-      ) : null}
-
-      {index === 2 ? (
-        <>
-          <MiniBike />
-          {[26, 44, 62, 80, 96].map((x, k) => (
-            <motion.line
-              key={x}
-              x1={x}
-              y1="20"
-              x2={x}
-              y2="66"
-              stroke="#7fd4e8"
-              strokeWidth="2"
-              strokeLinecap="round"
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: [0, 0.55, 0] }}
-              viewport={{ once: false, margin: "-20%" }}
-              transition={{ duration: 0.9, repeat: Infinity, delay: k * 0.12 }}
-            />
-          ))}
-          <motion.circle
-            cx="106"
-            cy="60"
-            r="5"
-            fill="#c8f249"
-            initial={{ scale: 1 }}
-            whileInView={{ scale: [1, 0.82, 1] }}
-            viewport={{ once: false, margin: "-20%" }}
-            transition={{ duration: 1.2, repeat: Infinity }}
-          />
-        </>
-      ) : null}
-
-      {index === 3 ? (
-        <motion.g
-          initial={{ x: 0, opacity: 1 }}
-          whileInView={{ x: 52, opacity: [1, 1, 0] }}
-          viewport={{ once: false, margin: "-20%" }}
-          transition={{ duration: 1.2, ease: EASE, repeat: Infinity, repeatDelay: 0.6 }}
-        >
-          <MiniBike clean />
-        </motion.g>
-      ) : null}
-    </svg>
-  );
-}
-
-function MiniBike({ clean = false }: { clean?: boolean }) {
-  const stroke = clean ? "#c9ccc3" : "#6d757a";
-  return (
-    <g stroke={stroke} strokeWidth="2" fill="none" strokeLinecap="round">
-      <circle cx="42" cy="58" r="11" />
-      <circle cx="78" cy="58" r="11" />
-      <path d="M42 58 L56 40 L72 40 L78 58 M56 40 L62 58 L78 58 M62 58 L52 44" />
-      <path d="M70 36 L74 36" />
-    </g>
-  );
-}
+/* One camera position per step; it travels between them. */
+const VIEWS: [number, Shot][] = [
+  [0, { pos: [-4.9, 1.0, 3.4], look: [-1.7, 0.72, 0], fov: 32 }],
+  [0.2, { pos: [-4.1, 0.95, 3.5], look: [-0.9, 0.8, 0], fov: 32 }],
+  [0.36, { pos: [-3.7, 1.15, 1.9], look: [-1.0, 0.85, 0], fov: 34 }],
+  [0.5, { pos: [1.5, 1.12, 2.5], look: [1.02, 1.0, 0.6], fov: 32 }],
+  [0.62, { pos: [1.2, 1.02, 1.95], look: [1.0, 0.92, 0.6], fov: 34 }],
+  [0.74, { pos: [1.1, 1.1, 3.6], look: [0.2, 0.9, 0], fov: 34 }],
+  [0.88, { pos: [4.4, 0.8, 3.6], look: [1.6, 0.72, 0], fov: 32 }],
+  [1, { pos: [5.2, 0.9, 3.5], look: [2.3, 0.62, 0], fov: 32 }],
+];
 
 export function HowItWorks() {
+  const ref = useRef<HTMLElement>(null);
+  const spin = useRef(0);
+  const scrub = useScrub(ref, "pin", ({ p }, el) => {
+    cue(el, p);
+    el.style.setProperty("--p", p.toFixed(4));
+  });
+
   return (
-    <Section id="how" tone="light">
-      <SectionMarker number="02" label="Operation" dark={false} />
-      <div className="mt-6 grid gap-6 md:grid-cols-[1.1fr_1fr] md:items-end">
-        <TextReveal text="How it works" className="h-section text-[clamp(2.1rem,5.6vw,4rem)]" />
-        <Reveal>
-          <p className="lede text-steel/60">
-            Four steps. Three of them are the bike moving. The machine handles
-            exactly one thing, and it handles it the same way every time.
-          </p>
-        </Reveal>
-      </div>
-
-      <div className="mt-12 grid gap-px overflow-hidden rounded-[5px] border border-[var(--edge-light)] bg-[var(--edge-light)] sm:grid-cols-2 lg:grid-cols-4">
-        {STEPS.map((step, i) => (
-          <Reveal key={step.n} index={i} className="bg-concrete">
-            <div className="group flex h-full flex-col p-6">
-              <div className="flex items-baseline justify-between">
-                <span className="display tnum text-[42px] leading-none text-steel/12">{step.n}</span>
-                <Mono className="text-steel/40">{step.meta}</Mono>
+    <section id="how" ref={ref} className="relative h-[480vh] bg-concrete text-steel">
+      <div className="sticky top-0 flex h-svh flex-col gap-5 overflow-hidden px-3 pb-3 pt-20 sm:px-5 sm:pb-5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] lg:gap-8">
+        <div className="relative order-2 min-h-[210px] px-2 sm:px-3 lg:order-1 lg:h-full lg:pl-[max(0.75rem,calc((100vw-1320px)/2))]">
+          <div className="hidden lg:block">
+            <SectionMarker number="02" label="Operation" dark={false} />
+            <h2 className="h-section mt-5 text-[clamp(1.8rem,2.6vw,2.6rem)]">How it works</h2>
+          </div>
+          <div className="relative lg:absolute lg:inset-x-3 lg:bottom-10 lg:left-[max(0.75rem,calc((100vw-1320px)/2))]">
+            {STEPS.map((s, i) => (
+              <div
+                key={s.n}
+                data-from={i === 0 ? 0 : i / N + 0.01}
+                data-to={i === N - 1 ? 1 : (i + 1) / N - 0.01}
+                className="cue-block absolute inset-x-0 top-0 lg:bottom-0 lg:top-auto"
+                style={i ? { visibility: "hidden" } : undefined}
+              >
+                <p className="display tnum text-[clamp(4.5rem,15vw,15rem)] !leading-[0.8] !tracking-[-0.06em]"><span className="cue-line">{s.n}</span></p>
+                <h3 className="display mt-4 text-[clamp(1.8rem,3.6vw,3.4rem)]"><span className="cue-line">{s.title}</span></h3>
+                <p className="mt-3 max-w-[38ch] text-[15px] leading-relaxed text-steel/70">{s.copy}</p>
+                <Mono className="mt-4 block text-steel/60">{s.meta}</Mono>
               </div>
+            ))}
+          </div>
+        </div>
 
-              <div className="mt-6 rounded-[3px] bg-steel/95 p-3">
-                <StepArt index={i} />
-              </div>
-
-              <h3 className="display mt-6 text-2xl text-steel">{step.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-steel/55">{step.copy}</p>
-            </div>
-          </Reveal>
-        ))}
+        <Stage
+          className="order-1 min-h-0 flex-1 rounded-[10px] lg:order-2 lg:h-full"
+          label="The four steps of a wash, seen from outside the machine"
+          fallback={<WashScene progress={0.45} bikeId="downhill" />}
+          draw={(k, dt, now, reduced) => {
+            const p = scrub.current.p;
+            const running = p > 0.6 && p < 0.77;
+            if (running && !reduced) spin.current += dt * 10;
+            const go = k.smooth(k.span(p, 0.61, 0.75));
+            const bx = k.mix(-1.24, 0.95, go);
+            return {
+              ...k.REST,
+              shot: reduced ? VIEWS[5][1] : k.path(VIEWS, p),
+              bike: "downhill",
+              bikeX: k.mix(-3.7, -0.26, k.smooth(k.span(p, 0, 0.22))) + k.smooth(k.span(p, 0.81, 1)) * 3.1,
+              wipe: p < 0.61 ? -99 : p > 0.75 ? 99 : bx,
+              wet: 1 - k.span(p, 0.84, 1) * 0.6,
+              door: k.smooth(k.span(p, 0.27, 0.42)) - k.smooth(k.span(p, 0.75, 0.82)),
+              brushX: bx,
+              brushIn: running ? Math.min(1, k.span(p, 0.6, 0.63) * 1.2) : 0,
+              spin: spin.current,
+              flow: k.span(p, 0.59, 0.63) * (1 - k.span(p, 0.75, 0.78)),
+              wetGlass: k.span(p, 0.61, 0.66),
+              running,
+              progress: k.span(p, 0.6, 0.77),
+              time: reduced ? 4 : now,
+            };
+          }}
+        >
+          <div aria-hidden className="absolute inset-x-5 bottom-5 flex gap-2">
+            {STEPS.map((s, i) => (
+              <span key={s.n} className="h-0.5 flex-1 overflow-hidden bg-white/15">
+                <span className="step-fill block h-full origin-left bg-hivis" style={{ ["--i" as string]: i }} />
+              </span>
+            ))}
+          </div>
+        </Stage>
       </div>
-    </Section>
+    </section>
   );
 }

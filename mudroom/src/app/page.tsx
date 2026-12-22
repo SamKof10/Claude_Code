@@ -4,6 +4,7 @@ import { BikeSelector } from "@/components/sections/BikeSelector";
 import { HowItWorks } from "@/components/sections/HowItWorks";
 import { CleaningTech } from "@/components/sections/CleaningTech";
 import { ScrollTransformation } from "@/components/sections/ScrollTransformation";
+import { Kinetic } from "@/components/sections/Kinetic";
 import { ProductShowcase } from "@/components/sections/ProductShowcase";
 import { TechnicalSpecs } from "@/components/sections/TechnicalSpecs";
 import { BuySection } from "@/components/sections/BuySection";
@@ -22,6 +23,7 @@ export default function Home() {
       <CleaningTech />
       <ScrollTransformation />
       <ProductShowcase />
+      <Kinetic />
       <TechnicalSpecs />
       <BuySection />
       <RentSection />

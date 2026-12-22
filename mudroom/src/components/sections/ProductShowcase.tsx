@@ -2,7 +2,7 @@
 
 import { SHOWCASE } from "@/lib/content";
 import { MessArt } from "@/components/product/MessArt";
-import { WashScene } from "@/components/product/WashScene";
+import { MachineView } from "@/components/three/MachineView";
 import { Reveal, RevealGroup, RevealItem, TextReveal } from "@/components/ui/Reveal";
 import { Mono, Section, SectionMarker } from "@/components/ui/Primitives";
 
@@ -23,7 +23,7 @@ export function ProductShowcase() {
 
       <RevealGroup className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {SHOWCASE.map((item, i) => (
-          <RevealItem key={item.title}>
+          <RevealItem key={item.title} className={`drift drift-${i % 3}`}>
             <figure className="group h-full overflow-hidden rounded-[4px] border border-[var(--edge)] bg-steel-2">
               <div className="aspect-square overflow-hidden">
                 <MessArt
@@ -55,8 +55,8 @@ export function ProductShowcase() {
               finishes before you have taken your shoes off.
             </p>
           </div>
-          <div className="rounded-[5px] border border-[var(--edge)] bg-[#0a0c0d] p-4">
-            <WashScene progress={0.45} bikeId="mtb" />
+          <div className="overflow-hidden rounded-[8px]">
+            <MachineView bikeId="mtb" mode="washing" />
           </div>
         </div>
       </Reveal>
