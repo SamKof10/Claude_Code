@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import { ArrowRight, Check, Plus } from "lucide-react";
 import Link from "next/link";
-import { AccessoryArt } from "@/components/product/AccessoryArt";
+import { LampView } from "@/components/three/LampView";
 import { Reveal } from "@/components/ui/Reveal";
 import { Mono, SectionKicker } from "@/components/ui/Primitives";
 import { ACCESSORIES, accessorySku, type AccessoryId, type FinishId } from "@/lib/products";
@@ -62,16 +62,10 @@ export function ShopStrip() {
                   style={{ borderColor: "var(--line)" }}
                 >
                   <span
-                    className="grid h-[74px] w-[74px] shrink-0 place-items-center overflow-hidden rounded-xl"
+                    className="block h-[92px] w-[92px] shrink-0 overflow-hidden rounded-xl"
                     style={{ background: "var(--color-paper-2)" }}
                   >
-                    <AccessoryArt
-                      accessoryId={accessory.id}
-                      finishId={finishId}
-                      showLight={false}
-                      intensity={0.4}
-                      className="w-full"
-                    />
+                    <LampView still accessoryId={accessory.id} finishId={finishId} className="h-[92px] w-[92px]" />
                   </span>
 
                   <span className="min-w-0 flex-1">

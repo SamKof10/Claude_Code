@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { useRef, useState } from "react";
+import { Stage } from "@/components/three/Stage";
+import { useScrub } from "@/components/three/useScrub";
 import { Bluetooth, Minus, Plus, Power } from "lucide-react";
 import { PhoneMock } from "@/components/product/PhoneMock";
 import { ArcLamp } from "@/components/product/ArcLamp";
@@ -30,7 +31,9 @@ function clock(minutes: number) {
 export function SmartControl() {
   const [on, setOn] = useState(true);
   const [eveningAt, setEveningAt] = useState(20 * 60);
-  const reduce = useReducedMotion();
+  const view = useRef<HTMLDivElement>(null);
+  const scrub = useScrub(view, "pass");
+  const live = useRef({ kelvin: DAY_K, lum: 1 });
   const t = useT();
 
   // How far into the evening ramp the reference moment already is.
@@ -203,19 +206,29 @@ export function SmartControl() {
                 className="relative overflow-hidden rounded-2xl border"
                 style={{ borderColor: "var(--line-night)", background: "#111113" }}
               >
-                <div className="px-6 pt-8 pb-4 sm:px-10">
-                  <motion.div
-                    animate={{ opacity: on ? 1 : 0.5 }}
-                    transition={{ duration: reduce ? 0 : 0.5 }}
-                  >
-                    <ArcLamp
-                      finishId="graphite"
-                      modelId="arc-max"
-                      kelvin={kelvin}
-                      intensity={intensity}
-                      className="w-full"
-                    />
-                  </motion.div>
+                <div ref={view}>
+                  <Stage
+                    night
+                    className="aspect-[4/3] sm:aspect-[16/10]"
+                    label={fmt(t.smart.deskAt, { clock: clock(REFERENCE_MIN) })}
+                    fallback={<ArcLamp finishId="graphite" modelId="arc-max" kelvin={kelvin} intensity={intensity} />}
+                    draw={(k, dt, now, reduced) => {
+                      const l = live.current;
+                      const e = reduced ? 1 : 1 - Math.exp(-dt * 5);
+                      l.kelvin += (kelvin - l.kelvin) * e;
+                      l.lum += (intensity - l.lum) * e;
+                      const p = reduced ? 0.5 : scrub.current.p;
+                      return {
+                        ...k.REST,
+                        shot: { pos: [k.mix(-0.75, 0.7, p), k.mix(0.58, 0.4, p), 2.05], look: [0, 0.23, 0], fov: 29 },
+                        set: "room",
+                        hour: (REFERENCE_MIN - 6 * 60) / (17 * 60),
+                        kelvin: Math.round(l.kelvin),
+                        lum: Math.round(l.lum * 250) / 250,
+                        time: reduced ? 0 : now,
+                      };
+                    }}
+                  />
                 </div>
                 <div
                   className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4 sm:px-10"

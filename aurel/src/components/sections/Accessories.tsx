@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import { Check } from "lucide-react";
-import { AccessoryArt } from "@/components/product/AccessoryArt";
+import { LampView } from "@/components/three/LampView";
 import { Reveal, TextReveal } from "@/components/ui/Reveal";
 import { Mono, SectionKicker } from "@/components/ui/Primitives";
 import { Button } from "@/components/ui/Button";
@@ -58,7 +58,7 @@ export function Accessories() {
             return (
               <Reveal key={accessory.id} index={index}>
                 <SpotlightCard
-                  className="flex h-full flex-col overflow-hidden rounded-2xl border transition-shadow duration-500 hover:shadow-[0_28px_60px_-42px_rgba(19,18,17,0.6)]"
+                  className="flex h-full flex-col overflow-hidden rounded-2xl border border-transparent transition-shadow duration-500 hover:shadow-[0_28px_60px_-42px_rgba(19,18,17,0.6)]"
                   glow="color-mix(in srgb, var(--color-ember) 13%, transparent)"
                 >
                   <div
@@ -68,16 +68,10 @@ export function Accessories() {
                   />
 
                   <div
-                    className="relative z-[2] px-6 pt-8 pb-4 sm:px-10 sm:pt-10"
+                    className="relative z-[2]"
                     style={{ background: "var(--color-paper-2)" }}
                   >
-                    <AccessoryArt
-                      accessoryId={accessory.id}
-                      finishId={finishId}
-                      kelvin={3200}
-                      intensity={0.8}
-                      className="w-full"
-                    />
+                    <LampView accessoryId={accessory.id} finishId={finishId} className="aspect-[16/11]" />
                   </div>
 
                   <div

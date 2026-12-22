@@ -1,109 +1,105 @@
 "use client";
 
-import { useT } from "@/lib/i18n";
-import { Reveal, TextReveal } from "@/components/ui/Reveal";
+import { useRef } from "react";
+import { ArcLamp } from "@/components/product/ArcLamp";
 import { Mono, SectionKicker } from "@/components/ui/Primitives";
-import { SpotlightCard } from "@/components/ui/Spotlight";
-import { DialVisual, OpticsVisual, SolarVisual, SpectrumVisual } from "./FeatureVisuals";
-import { cn } from "@/components/ui/cn";
+import { Stage } from "@/components/three/Stage";
+import { setTone } from "@/components/three/tone";
+import { cue, useScrub } from "@/components/three/useScrub";
+import { useT } from "@/lib/i18n";
+import type { Shot } from "@/three/engine";
 
-const VISUALS = [SolarVisual, SpectrumVisual, OpticsVisual, DialVisual];
+const VIEWS: [number, Shot][] = [
+  [0, { pos: [0.95, 0.46, 2.15], look: [0, 0.26, 0], fov: 28, shift: [0.23, 0] }],
+  [0.1, { pos: [1.15, 0.46, 1.8], look: [0, 0.27, 0], fov: 29, shift: [0.22, 0] }],
+  [0.27, { pos: [1.2, 0.48, 1.06], look: [0, 0.345, 0], fov: 43, shift: [0.18, 0] }],
+  // between the board and the lenses, looking up into the emitters
+  [0.43, { pos: [0.34, 0.375, 0.18], look: [0.15, 0.485, 0], fov: 47, shift: [0.12, 0] }],
+  [0.56, { pos: [0.06, 0.37, 0.17], look: [-0.12, 0.485, 0], fov: 47, shift: [0.12, 0] }],
+  [0.69, { pos: [0.48, 0.47, 0.34], look: [0.14, 0.31, 0], fov: 42, shift: [0.16, 0] }],
+  [0.85, { pos: [0.2, 0.25, 0.41], look: [0, 0.075, 0.01], fov: 35, shift: [0.17, 0] }],
+  [1, { pos: [-0.7, 0.42, 1.75], look: [0, 0.24, 0], fov: 28 }],
+];
+const START = [0.19, 0.39, 0.6, 0.78];
 
+const lights = (p: number) => {
+  const c = (a: number, b: number) => Math.min(1, Math.max(0, (p - a) / (b - a)));
+  return 1 - c(0.35, 0.41) + c(0.73, 0.79);
+};
+
+/** The lamp comes apart, one decision per stop. */
 export function Features() {
+  const ref = useRef<HTMLElement>(null);
   const t = useT();
+  const scrub = useScrub(ref, "pin", ({ p }, el) => {
+    cue(el, p);
+    setTone(el, lights(p) < 0.45);
+    el.style.setProperty("--p", p.toFixed(4));
+  });
 
   return (
-    <section
-      id="features"
-      className="relative scroll-mt-20 border-t py-24 sm:py-32"
-      style={{ borderColor: "var(--line)" }}
-    >
-      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
-        <Reveal>
-          <SectionKicker index="04" label={t.featuresSection.kicker} />
-        </Reveal>
+    <section id="features" ref={ref} data-tone="light" className="tour tone relative">
+      <div className="sticky top-0 h-svh overflow-hidden">
+        <Stage
+          className="h-full w-full"
+          label={t.featuresSection.title}
+          fallback={<ArcLamp finishId="graphite" modelId="arc-max" kelvin={3800} intensity={0.7} className="max-w-[760px] max-lg:mb-[30vh] lg:ml-[36vw] lg:max-w-[52vw]" />}
+          draw={(k, _dt, _now, reduced) => {
+            const p = scrub.current.p;
+            // without camera moves the stops cut instead of travelling
+            const at = reduced ? [0, 0.27, 0.5, 0.69, 0.85][START.filter((s) => p > s - 0.02).length] : p;
+            const shot = k.path(VIEWS, at);
+            if (innerWidth < innerHeight) shot.shift = [0, 0.15];
+            const sweep = k.span(p, 0.16, 0.36);
+            const mixDown = k.smooth(k.span(p, 0.42, 0.56));
+            const turn = k.smooth(k.span(p, 0.79, 0.93));
+            return {
+              ...k.REST,
+              shot,
+              explode: reduced ? (at > 0.1 ? 1 : 0) : k.smooth(k.span(p, 0.09, 0.23)) * (1 - k.smooth(k.span(p, 0.93, 0.995))),
+              kelvin: p < 0.38
+                ? k.mix(2000, 6400, Math.sin(sweep * Math.PI))
+                : p < 0.6 ? k.mix(6400, 1900, mixDown) : k.mix(1900, 4000, k.smooth(k.span(p, 0.6, 0.72))),
+              lum: 0.9 - 0.55 * Math.sin(turn * Math.PI),
+              dial: turn * 3.4,
+              studio: k.smooth(k.clamp01(lights(p))) * 0.96 + 0.04,
+              key: k.mix(1.25, -1.1, reduced ? 0.3 : k.smooth(sweep)),
+            };
+          }}
+        >
+          <div aria-hidden className="tour-shade pointer-events-none absolute inset-0" />
+        </Stage>
 
-        <div className="mt-8 grid items-end gap-6 lg:grid-cols-[1.2fr_1fr]">
-          <TextReveal
-            as="h2"
-            text={t.featuresSection.title}
-            className="h-section max-w-[16ch] text-[clamp(2.2rem,1.4rem+3.4vw,4rem)]"
-          />
-          <Reveal index={1}>
-            <p className="text-[16px] leading-relaxed text-ink-2">
-{t.featuresSection.lede}
-            </p>
-          </Reveal>
+        <div className="pointer-events-none absolute inset-0">
+          <div className="relative mx-auto h-full max-w-[1240px] px-5 sm:px-8">
+            <div data-from="0" data-to="0.15" className="cue-block absolute inset-x-5 bottom-14 sm:inset-x-8 lg:bottom-auto lg:right-auto lg:top-1/2 lg:w-[30rem] lg:-translate-y-1/2">
+              <SectionKicker index="04" label={t.featuresSection.kicker} className="tone-kicker" />
+              <h2 className="h-section mt-6 max-w-[16ch] text-[clamp(2.2rem,1.4rem+3.4vw,4rem)]"><span className="cue-line">{t.featuresSection.title}</span></h2>
+              <p className="mt-5 max-w-[42ch] text-[16px] leading-relaxed opacity-75">{t.featuresSection.lede}</p>
+            </div>
+
+            {t.features.map((f, i) => (
+              <div key={f.kicker} data-from={START[i]} data-to={START[i] + (i === 3 ? 0.165 : 0.17)} className="cue-block absolute inset-x-5 bottom-10 sm:inset-x-8 lg:bottom-auto lg:right-auto lg:top-1/2 lg:w-[26rem] lg:-translate-y-1/2" style={{ visibility: "hidden" }}>
+                <Mono className="tone-accent">{String(i + 1).padStart(2, "0")} — {f.kicker}</Mono>
+                <h3 className="h-section mt-4 text-[clamp(1.7rem,1.2rem+1.9vw,2.8rem)]"><span className="cue-line">{f.title}</span></h3>
+                <p className="mt-4 text-[14.5px] leading-relaxed opacity-80 sm:text-[15.5px]">{f.body}</p>
+                <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-3">
+                  {f.spec.map((s) => (
+                    <div key={s.label}>
+                      <dt className="mono-label opacity-65">{s.label}</dt>
+                      <dd className="mt-1 font-mono text-[15px] tabular-nums">{s.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ))}
+          </div>
         </div>
 
-        <div className="mt-14 flex flex-col gap-4 sm:gap-5">
-          {t.features.map((feature, i) => {
-            const Visual = VISUALS[i];
-            const flip = i % 2 === 1;
-            return (
-              <Reveal key={feature.kicker}>
-                <SpotlightCard
-                  className={cn(
-                    "grid overflow-hidden rounded-2xl border lg:grid-cols-2",
-                    "transition-[border-color,box-shadow] duration-500",
-                    "hover:shadow-[0_24px_60px_-40px_rgba(19,18,17,0.55)]",
-                  )}
-                  glow="color-mix(in srgb, var(--color-ember) 15%, transparent)"
-                >
-                  <div
-                    className="pointer-events-none absolute inset-0 rounded-2xl border"
-                    style={{ borderColor: "var(--line)" }}
-                    aria-hidden
-                  />
-
-                  {/* copy */}
-                  <div
-                    className={cn(
-                      "relative z-[2] flex flex-col justify-center p-7 sm:p-10 lg:p-12",
-                      flip && "lg:order-2",
-                    )}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Mono className="text-ember-deep">{String(i + 1).padStart(2, "0")}</Mono>
-                      <span className="h-px w-7" style={{ background: "var(--line-strong)" }} />
-                      <Mono className="text-ink-3">{feature.kicker}</Mono>
-                    </div>
-
-                    <h3 className="mt-5 max-w-[20ch] text-[clamp(1.4rem,1.1rem+1.1vw,2rem)] leading-[1.1] font-medium tracking-[-0.03em]">
-                      {feature.title}
-                    </h3>
-
-                    <p className="mt-4 max-w-[46ch] text-[15px] leading-relaxed text-ink-2">
-                      {feature.body}
-                    </p>
-
-                    <dl className="mt-7 flex flex-wrap gap-x-10 gap-y-3">
-                      {feature.spec.map((s) => (
-                        <div key={s.label}>
-                          <dt className="mono-label text-ink-3">{s.label}</dt>
-                          <dd className="mt-1 font-mono text-[15px] tabular-nums">{s.value}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </div>
-
-                  {/* visual */}
-                  <div
-                    className={cn(
-                      "relative z-[2] min-h-[260px] border-t lg:border-t-0",
-                      flip ? "lg:order-1 lg:border-r" : "lg:border-l",
-                    )}
-                    style={{
-                      borderColor: "var(--line)",
-                      background: "var(--color-paper-2)",
-                    }}
-                  >
-                    <Visual />
-                  </div>
-                </SpotlightCard>
-              </Reveal>
-            );
-          })}
+        <div aria-hidden className="absolute inset-y-0 right-4 hidden flex-col justify-center gap-2 lg:flex">
+          {START.map((s, i) => (
+            <span key={s} className="tour-tick h-9 w-px" style={{ "--a": s, "--b": START[i + 1] ?? 0.95 } as React.CSSProperties}><i /></span>
+          ))}
         </div>
       </div>
     </section>

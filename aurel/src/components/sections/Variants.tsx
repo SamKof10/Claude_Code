@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import { Check } from "lucide-react";
-import { ArcLamp } from "@/components/product/ArcLamp";
+import { LampView } from "@/components/three/LampView";
 import { Reveal, TextReveal } from "@/components/ui/Reveal";
 import { Mono, SectionKicker } from "@/components/ui/Primitives";
 import { Button } from "@/components/ui/Button";
@@ -88,24 +88,18 @@ export function Variants() {
                   style={{ borderColor: "var(--line)" }}
                 >
                   <div
-                    className="relative grid place-items-center px-6 pt-10 pb-6"
+                    className="relative overflow-hidden"
                     style={{ background: "var(--color-paper-2)" }}
                   >
                     {!variant.inStock ? (
                       <span
-                        className="absolute top-4 left-4 rounded-full border px-2.5 py-1 text-[11px] text-ink-2"
+                        className="absolute top-4 left-4 z-[2] rounded-full border px-2.5 py-1 text-[11px] text-ink-2"
                         style={{ borderColor: "var(--line-strong)", background: "var(--color-paper)" }}
                       >
                         {variant.inStock ? t.common.inStock : t.common.restock}
                       </span>
                     ) : null}
-                    <ArcLamp
-                      finishId={finish.id}
-                      modelId={modelId}
-                      kelvin={3900}
-                      intensity={0.55}
-                      className="w-full max-w-[300px] transition-transform duration-500 group-hover:scale-[1.03]"
-                    />
+                    <LampView finishId={finish.id} modelId={modelId} />
                   </div>
 
                   <div className="flex flex-1 flex-col p-6">

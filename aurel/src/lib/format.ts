@@ -50,12 +50,16 @@ export function kelvinToCss(kelvin: number, mixWhite = 0): string {
   return `rgb(${m(r)} ${m(g)} ${m(b)})`;
 }
 
+/** The schedule, as the chart draws it: [part of the waking day, Kelvin]. */
+export const DAY_CURVE: [number, number][] = [[0, 2000], [0.28, 5200], [0.52, 6500], [0.76, 3400], [1, 1800]];
+
 /** 0–1 through the waking day → the Kelvin the ARC would be running. */
 export function dayProgressToKelvin(p: number): number {
-  const clamped = Math.min(1, Math.max(0, p));
-  // Sunrise ember → midday daylight → evening ember, weighted to the afternoon.
-  const curve = Math.sin(Math.PI * Math.pow(clamped, 0.92));
-  return Math.round(1800 + curve * 4700);
+  const c = Math.min(1, Math.max(0, p));
+  let i = 0;
+  while (i < DAY_CURVE.length - 2 && c > DAY_CURVE[i + 1][0]) i++;
+  const [a, ka] = DAY_CURVE[i], [b, kb] = DAY_CURVE[i + 1];
+  return Math.round(ka + ((kb - ka) * (c - a)) / (b - a));
 }
 
 /** 0–1 through the waking day → a clock label (06:00 → 23:00). */
