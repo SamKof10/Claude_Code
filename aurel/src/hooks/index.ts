@@ -275,9 +275,11 @@ export function useNavOverDark(bandHeight = 72): boolean {
     measure();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
+    window.addEventListener("tonechange", onScroll);
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      window.removeEventListener("tonechange", onScroll);
       if (frame !== null) cancelAnimationFrame(frame);
     };
   }, [bandHeight]);

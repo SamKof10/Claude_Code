@@ -1,21 +1,23 @@
 "use client";
 
-import { useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Moon, Sun } from "lucide-react";
 import { ArcLamp } from "./ArcLamp";
 import { FINISHES, getModel, type FinishId, type ModelId } from "@/lib/products";
 import { Mono } from "@/components/ui/Primitives";
 import { fmt, useT } from "@/lib/i18n";
 import { cn } from "@/components/ui/cn";
-import { useHasPointer, usePointerParallax } from "@/hooks";
+import { Stage } from "@/components/three/Stage";
+import { useScrub } from "@/components/three/useScrub";
+import type { Shot } from "@/three/engine";
 
-/** Framings of the same geometry — cheaper and sharper than extra renders. */
-const VIEWS = {
-  gesamt: { scale: 1, x: "0%", y: "0%" },
-  leiste: { scale: 2.15, x: "0%", y: "17%" },
-  sockel: { scale: 2.6, x: "0%", y: "-22%" },
-} as const;
+/** Camera positions round the same lamp. */
+const VIEWS: Record<"gesamt" | "leiste" | "sockel", Shot> = {
+  gesamt: { pos: [0.62, 0.46, 1.78], look: [0, 0.225, 0], fov: 28 },
+  leiste: { pos: [0.62, 0.36, 0.44], look: [0.13, 0.44, 0], fov: 34 },
+  sockel: { pos: [0.19, 0.2, 0.42], look: [0, 0.045, 0], fov: 31 },
+};
 
 type ViewIdKey = keyof typeof VIEWS;
 
@@ -39,19 +41,16 @@ export function ProductViewer({
 }: ProductViewerProps) {
   const [view, setView] = useState<ViewId>("gesamt");
   const [night, setNight] = useState(false);
-  const reduce = useReducedMotion();
-  const hasPointer = useHasPointer();
-  const { ref, offset } = usePointerParallax<HTMLDivElement>(hasPointer && !reduce);
+  const ref = useRef<HTMLDivElement>(null);
+  const scrub = useScrub(ref, "pass");
+  const live = useRef({ shot: { ...VIEWS.gesamt }, yaw: 0, aim: 0, night: 0 });
+  const drag = useRef<{ x: number; from: number } | null>(null);
   const model = getModel(modelId);
   const t = useT();
 
   const kelvin = night ? 1900 : 5400;
   const intensity = night ? 0.72 : 1;
-  const frame = VIEWS[view];
   const note = fmt(t.viewer.notes[view], { cm: model.barLengthCm });
-
-  const px = reduce ? 0 : offset.x;
-  const py = reduce ? 0 : offset.y;
 
   return (
     <div className={cn("flex flex-col gap-5", className)}>
@@ -81,29 +80,47 @@ export function ProductViewer({
           {night ? t.viewer.night : t.viewer.day}
         </button>
 
-        <div className="absolute inset-0 grid place-items-center px-6 py-4">
-          <motion.div
-            className="w-full"
-            animate={{ scale: frame.scale, x: frame.x, y: frame.y }}
-            transition={
-              reduce
-                ? { duration: 0 }
-                : { type: "spring", stiffness: 200, damping: 30, mass: 0.8 }
-            }
-            style={{
-              transform: `translate3d(${px * -12}px, ${py * -8}px, 0)`,
+        <div
+          className="absolute inset-0 cursor-grab touch-pan-y active:cursor-grabbing"
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            drag.current = { x: e.clientX, from: live.current.aim };
+          }}
+          onPointerMove={(e) => {
+            if (drag.current) live.current.aim = drag.current.from + (e.clientX - drag.current.x) * 0.008;
+          }}
+          onPointerUp={() => (drag.current = null)}
+          onPointerCancel={() => (drag.current = null)}
+        >
+          <Stage
+            className="h-full w-full"
+            label={`AUREL ${model.name} — ${t.finishes[finishId].name}`}
+            fallback={<ArcLamp finishId={finishId} modelId={modelId} kelvin={kelvin} intensity={intensity} />}
+            draw={(k, dt, _now, reduced) => {
+              const l = live.current;
+              const e = reduced ? 1 : 1 - Math.exp(-dt * 5.5);
+              const to = VIEWS[view];
+              for (const key of ["pos", "look"] as const) l.shot[key] = l.shot[key].map((v, i) => v + (to[key][i] - v) * e) as [number, number, number];
+              l.shot.fov = l.shot.fov! + (to.fov! - l.shot.fov!) * e;
+              l.night += ((night ? 1 : 0) - l.night) * e;
+              l.yaw += (l.aim - l.yaw) * (reduced ? 1 : 1 - Math.exp(-dt * 9));
+              const r = (v: number) => Math.round(v * 2000) / 2000;
+              // the turn on scroll only makes sense for the whole lamp
+              const drift = reduced ? 0 : (0.5 - scrub.current.p) * (view === "gesamt" ? 1.5 : 0.5);
+              return {
+                ...k.REST,
+                shot: { pos: l.shot.pos.map(r) as [number, number, number], look: l.shot.look.map(r) as [number, number, number], fov: r(l.shot.fov!) },
+                finish: finishId,
+                len: model.barLengthCm / 100,
+                yaw: r(l.yaw + drift),
+                kelvin: Math.round(k.mix(5400, 1900, l.night)),
+                lum: r(k.mix(1, 0.85, l.night)),
+                studio: r(1 - l.night * 0.96),
+              };
             }}
-          >
-            <ArcLamp
-              finishId={finishId}
-              modelId={modelId}
-              kelvin={kelvin}
-              intensity={intensity}
-              className="w-full"
-            />
-          </motion.div>
+          />
         </div>
-        <div className="absolute bottom-3 left-4 z-[3]">
+        <div className="pointer-events-none absolute bottom-3 left-4 z-[3]">
           <AnimatePresence mode="wait">
             <motion.div
               key={view + String(night)}

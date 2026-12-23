@@ -271,3 +271,72 @@ body {
   backdrop-filter: blur(18px) saturate(1.4);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
 }
+
+/* ═══ 3D stages ═══════════════════════════════════════════════════════ */
+.day-film { height: 780vh; }
+.tour { height: 620vh; }
+
+@keyframes stage-in { from { opacity: 0; } }
+.stage-canvas { background: var(--color-paper-2); }
+.stage-canvas.stage-night { background: var(--color-night); }
+.stage-canvas[data-ready] { animation: stage-in 700ms var(--ease-out-soft); }
+
+/* A pinned scene goes from day to night; the type on it goes along. */
+.tone {
+  --ground: 239 236 229;
+  --type: var(--color-ink);
+  color: var(--type);
+  transition: color 500ms var(--ease-out-soft);
+}
+.tone[data-tone="dark"] { --ground: 11 11 12; --type: var(--color-paper); }
+.tone-accent { color: var(--color-ember-deep); transition: color 500ms var(--ease-out-soft); }
+.tone[data-tone="dark"] .tone-accent { color: var(--color-ember); }
+.film-shade, .tour-shade { transition: opacity 500ms; }
+.film-shade {
+  background:
+    linear-gradient(0deg, rgb(var(--ground) / 0.86), rgb(var(--ground) / 0.42) 24%, transparent 48%),
+    linear-gradient(90deg, rgb(var(--ground) / 0.62), transparent 50%);
+}
+.tour-shade { background: linear-gradient(90deg, rgb(var(--ground) / 0.9) 14%, rgb(var(--ground) / 0.55) 34%, transparent 56%); }
+.night-shade { background: linear-gradient(90deg, rgb(11 11 12 / 0.9) 12%, rgb(11 11 12 / 0.66) 34%, transparent 62%); }
+.cta-shade { background: linear-gradient(180deg, rgb(11 11 12 / 0.82) 20%, rgb(11 11 12 / 0.4) 52%, transparent 70%); }
+@media (max-width: 1023px) {
+  .film-shade {
+    background:
+      linear-gradient(0deg, rgb(var(--ground) / 0.88), rgb(var(--ground) / 0.5) 26%, transparent 50%),
+      linear-gradient(180deg, rgb(var(--ground) / 0.66), transparent 52%);
+  }
+  .tour-shade { background: linear-gradient(0deg, rgb(var(--ground) / 0.96) 34%, rgb(var(--ground) / 0.7) 50%, transparent 66%); }
+  .night-shade { background: linear-gradient(0deg, rgb(11 11 12 / 0.95) 26%, rgb(11 11 12 / 0.6) 46%, transparent 66%); }
+}
+.film-hint { opacity: calc(0.7 - var(--p, 0) * 22); }
+.tour-tick { background: color-mix(in srgb, currentColor 22%, transparent); }
+.tour-tick i {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform-origin: 0 0;
+  transform: scaleY(clamp(0, (var(--p, 0) - var(--a)) / (var(--b) - var(--a)), 1));
+}
+
+/* — cues: --in and --out are set from scroll by cue() — */
+.cue-block { opacity: calc(var(--in, 1) * var(--out, 1)); }
+.cue-block a, .cue-block button { pointer-events: auto; }
+.cue-line {
+  display: block;
+  transform: translate3d(0, calc((1 - var(--in, 1)) * 0.5em - (1 - var(--out, 1)) * 0.5em), 0);
+  filter: blur(calc((2 - var(--in, 1) - var(--out, 1)) * 10px));
+}
+
+/* — compositor-driven where the browser can — */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes tilt-in { from { transform: perspective(1400px) rotateX(16deg) scale(0.94); } to { transform: none; } }
+    .tilt-in { transform-origin: 50% 100%; animation: tilt-in linear both; animation-timeline: view(); animation-range: entry 0% cover 42%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cue-line { transform: none; filter: none; }
+  /* the camera holds still, so the film needs less road */
+  .day-film { height: 460vh; }
+}

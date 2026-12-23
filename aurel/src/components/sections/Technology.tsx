@@ -86,7 +86,7 @@ export function Technology() {
         {/* ── instrumentation panel ──────────────────────────────────── */}
         <Reveal>
           <div
-            className="crt mt-14 overflow-hidden rounded-2xl border"
+            className="crt tilt-in mt-14 overflow-hidden rounded-2xl border"
             style={{ borderColor: "var(--line-night-strong)", background: "#0f0f11" }}
           >
             <div

@@ -12,7 +12,7 @@ besteht deshalb aus genau zwei Akzenten, und beide sind die Leuchte:
 ## Stack
 
 Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 ·
-Motion 13 · Lucide. Keine UI-Library, keine weiteren Abhängigkeiten.
+Motion 13 · Lucide · three.js. Keine UI-Library, keine weiteren Abhängigkeiten.
 
 ## Starten
 
@@ -21,6 +21,7 @@ npm install
 npm run dev      # http://localhost:3000
 npm run build    # Produktions-Build (Node-Server)
 npm run export   # statischer Export nach out/
+npm run standalone  # → standalone/dist/local.html, die ganze Seite in einer Datei
 npm run lint
 ```
 
@@ -64,12 +65,14 @@ src/
     sections/           Hero, Problem, Solution, ProductReveal, Features,
                         SmartControl, Technology, Variants, Accessories,
                         SocialProof, Faq, FinalCta
+    three/              Stage (Canvas + Fallback), LampView, useScrub, tone
     product/            ArcLamp, AccessoryArt, PhoneMock, ProductViewer,
                         Hotspots, SpecsTable, ProductDetail, AccessoryUpsell
     cart/               CartDrawer, FlyToCart
     checkout/           CheckoutForm, OrderSuccess
     ui/                 Button, Reveal, Marquee, Spotlight, Accordion,
                         AnimatedNumber, Toast, Primitives, reactbits/
+  three/                Engine, Leuchte, Raum, Materialien (lädt erst im Browser)
   vendor/reactbits/     Fremdkomponenten, unverändert (siehe dortige README)
   lib/
     products.ts         Katalog: Modelle, Oberflächen, Zubehör, Varianten, SKUs
@@ -85,14 +88,26 @@ src/
 
 ## Produktdarstellung
 
-Es gibt keine Stockfotos. Die Leuchte ist eine parametrische SVG-Zeichnung
-(`components/product/ArcLamp.tsx`): Gehäuse, Diffusor, Lichtkegel und der
-Lichtteppich auf dem Tisch werden aus zwei Zahlen abgeleitet — `kelvin` und
-`intensity`. Dieselbe Komponente rendert das Hero-Visual, die
-Varianten-Karten, die Warenkorb-Thumbnails und die Flug-Animation.
+Es gibt keine Stockfotos und keine Modelldateien. Leuchte, Halterungen,
+Schreibtisch und Raum sind prozedurale three.js-Geometrie (`src/three/`),
+die Texturen werden beim Laden gerechnet. Die ältere SVG-Zeichnung
+(`ArcLamp`, `AccessoryArt`) bleibt für Warenkorb-Thumbnails, die
+Flug-Animation und als Ersatz, wenn der Browser kein WebGL kann.
 
-Der Regler im Hero startet auf der **echten aktuellen Uhrzeit**: die Leuchte
-zeigt beim Laden genau das Licht, das sie gerade abgeben würde.
+- **Ein WebGL-Kontext für die ganze Seite.** Jede `Stage` ist ein 2D-Canvas,
+  der pro Frame einen Szenenzustand liefert. Gerendert wird nur, was sichtbar
+  ist und sich geändert hat; bei langsamen Frames sinkt zuerst die Auflösung.
+- **Hero: Scrollen ist der Tag.** 06:00 bis 23:00, Sonne, Farbtemperatur und
+  Kamera hängen an derselben Zahl. Der Regler unten ist diese Zahl zum
+  Anfassen; „jetzt“ springt zur echten Uhrzeit.
+- **Features:** Die Leuchte zerlegt sich, eine Station pro Entscheidung.
+- **Kamerafahrten** sind Keyframe-Listen (`FILM`, `VIEWS`) auf einem Spline.
+  Wer umschneiden will, ändert die Liste.
+- **Tagesverlauf:** `DAY_CURVE` in `lib/format.ts` steuert den Film und
+  entspricht den Stützpunkten des Diagramms in „Die Lösung“.
+- **Scroll-Fortschritt** liegt in einem Ref, nie im React-State. `useScrub`
+  dämpft ihn und schreibt `--in`/`--out` auf Elemente mit
+  `data-from`/`data-to`, damit Text und Bild dieselbe Uhr haben.
 
 ## Sprachen
 
