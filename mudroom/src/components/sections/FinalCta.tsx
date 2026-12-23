@@ -6,7 +6,7 @@ import { LogoMark } from "@/components/layout/Logo";
 
 export function FinalCta() {
   return (
-    <section className="relative overflow-hidden bg-hivis px-5 py-24 text-steel sm:px-8 md:py-32">
+    <section className="cta-open relative overflow-hidden bg-hivis px-5 py-24 text-steel sm:px-8 md:py-32">
       <div className="hazard absolute inset-x-0 top-0 h-2 opacity-90" aria-hidden />
       {/* the mark, oversized, as a watermark rather than a logo */}
       <LogoMark

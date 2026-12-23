@@ -288,12 +288,56 @@ body {
   }
 }
 
-/* — hero stage: the machine settles in as the page takes hold — */
-.hero-scene {
-  transform: scale(calc(0.965 + var(--ts, 0) * 0.035));
-  opacity: calc(0.88 + var(--ts, 0) * 0.12);
-  transform-origin: 50% 50%;
-  will-change: transform, opacity;
+/* — 3D stages — */
+.hero-film { height: 760vh; }
+@keyframes stage-in { from { opacity: 0; } }
+.stage-canvas { background: #0b0d0e; }
+.stage-canvas[data-ready] { animation: stage-in 700ms var(--ease-out-soft); }
+.hero-bar { transform: scaleX(var(--p, 0)); }
+.hero-hint { opacity: calc(1 - var(--p, 0) * 30); }
+.hero-shade {
+  background:
+    linear-gradient(90deg, rgb(11 13 14 / 0.82), transparent 46%),
+    linear-gradient(0deg, rgb(11 13 14 / 0.8), transparent 42%);
+}
+.tear-shade { background: linear-gradient(90deg, rgb(11 13 14 / 0.94) 12%, rgb(11 13 14 / 0.72) 32%, transparent 58%); }
+@media (max-width: 1023px) {
+  .hero-shade { background: linear-gradient(180deg, rgb(11 13 14 / 0.9) 20%, transparent 55%, rgb(11 13 14 / 0.75)); }
+  .tear-shade { background: linear-gradient(0deg, rgb(11 13 14 / 0.95) 20%, transparent 62%); }
+}
+.wipe-bar { transform: scaleX(var(--w, 0)); }
+.step-fill { transform: scaleX(clamp(0, var(--p, 0) * 4 - var(--i), 1)); }
+
+/* — cues: --in and --out are set from scroll by cue() — */
+.cue-block { opacity: calc(var(--in, 1) * var(--out, 1)); }
+.cue-line {
+  display: block;
+  transform: translate3d(0, calc((1 - var(--in, 1)) * 0.6em - (1 - var(--out, 1)) * 0.6em), 0)
+    skewY(calc((1 - var(--in, 1)) * 5deg));
+  transform-origin: 0 100%;
+}
+.kinetic-0 { transform: translate3d(calc(var(--p, 0) * -55%), 0, 0) skewX(var(--lean, 0deg)); }
+.kinetic-1 { transform: translate3d(calc(var(--p, 0) * 45% - 55%), 0, 0) skewX(var(--lean, 0deg)); }
+
+/* — ambient scroll motion, compositor-driven where the browser can — */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes head-slide { from { transform: translateX(9vw); } to { transform: none; } }
+    @keyframes drift-a { from { translate: 0 90px; } to { translate: 0 -30px; } }
+    @keyframes drift-b { from { translate: 0 170px; } to { translate: 0 -60px; } }
+    @keyframes drift-c { from { translate: 0 40px; } to { translate: 0 -10px; } }
+    @keyframes cta-open { from { clip-path: inset(22% 14% 0 14% round 28px); } to { clip-path: inset(0 0 0 0 round 0); } }
+    .h-section { animation: head-slide linear both; animation-timeline: view(); animation-range: entry 0% cover 38%; }
+    .drift { animation: drift-a linear both; animation-timeline: view(); }
+    .drift-1 { animation-name: drift-b; }
+    .drift-2 { animation-name: drift-c; }
+    .cta-open { animation: cta-open linear both; animation-timeline: view(); animation-range: entry 0% entry 85%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cue-line, .kinetic-0, .kinetic-1 { transform: none; }
+  /* the camera holds still, so the film needs less road */
+  #top { height: 420vh; }
 }
 
 /* — brush cylinder: bristle stripes travelling sideways read as spin — */

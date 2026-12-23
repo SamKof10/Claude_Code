@@ -24,19 +24,16 @@ dirty bikes and nowhere else, so the moment it disappears means something.
 
 ## What is in it
 
-- **Hero** — a 360 vh scroll stage with a pinned viewport. Page scroll *is*
-  the wash cycle: the bike rides in, the shutter comes down, the brushes
-  close in and the jets run, the mud comes off, the shutter lifts, the bike
-  rides out clean. Drawn in SVG, driven by one number.
-- **One box. Every bike.** — seven parametric bike silhouettes (trail,
-  enduro, downhill, gravel, road, e-MTB, BMX) with per-bike specs and the
-  honest limits of the bay envelope.
-- **How it works** — four steps, each with its own small looping animation.
-- **Cleaning technology** — brush set, pressure ring, bike-safe reasoning,
-  and four selectable wash programs.
-- **From this… to this.** — a second pinned stage. A clean bike sits under a
-  dirty one and is revealed left-to-right by a clip inset, with a rotating
-  brush riding the boundary. One SVG, one clip, no video.
+- **Hero** — a 760 vh pinned film. Page scroll *is* the wash cycle and the
+  camera goes through it: past the closing shutter, through the glass, along
+  the drivetrain while the brush goes by, back out beside the clean bike.
+- **One box. Every bike.** — eight 3D bikes on a turntable (drag or scroll to
+  turn), with per-bike specs and the honest limits of the bay envelope.
+- **How it works** — four steps in one pinned shot.
+- **Cleaning technology** — the machine comes apart around the bike, one
+  system per stop, then the selectable wash programs.
+- **From this… to this.** — a pinned stage where the brush really wipes the
+  mud off the frame as you scroll.
 - **Built for the mess.** — five drawn vignettes of what actually comes home
   on a bike. No stock photography anywhere on the site.
 - **Technical specs**, **social proof**, **FAQ**.
@@ -50,11 +47,11 @@ dirty bikes and nowhere else, so the moment it disappears means something.
 ## Stack
 
 Next.js 16 (App Router, Turbopack) · React 19 · TypeScript strict ·
-Tailwind CSS 4 · Motion · lucide-react. No other runtime dependencies.
+Tailwind CSS 4 · Motion · three · lucide-react. No other runtime dependencies.
 
-All product art is SVG generated from data — `src/lib/bikes.ts` drives
-`BikeArt`, and `WashBox` is drawn from one exported coordinate frame so the
-bike overlay lands on the box floor exactly.
+The bikes and the machine are procedural three.js geometry: no model files,
+no textures to download. The older SVG art (`BikeArt`, `WashScene`) stays as
+thumbnails and as the fallback when WebGL is not available.
 
 ## Structure
 
@@ -64,11 +61,13 @@ src/
   components/
     layout/       navbar, footer, logo, skip link
     sections/     one file per page section
+    three/        Stage (canvas + fallback), MachineView, useScrub
     product/      BikeArt, WashBox, WashScene, MessArt, BoxThumb
     cart/         drawer, fly-to-cart
     checkout/     five-step checkout
     rental/       four-step quote flow
     ui/           button, fields, reveal, accordion, marquee, toast, …
+  three/          engine, bikes, machine, water, materials (loaded lazily)
   lib/
     products.ts   catalogue, SKU encoding, pricing
     cart.tsx      cart context + reducer + localStorage
@@ -100,16 +99,18 @@ re-prices from the catalogue and the client can never dictate an amount.
 
 ## Notes on the animation work
 
-- Scroll progress is quantised (160 steps in the hero, 100 in the
-  transformation) and held in React state rather than piped through
-  `useTransform`. Scrubbing a 200-node SVG on every frame stutters on a
-  phone, and Motion hands plain scroll-linked style values to the browser's
-  native scroll timeline, which animated against the document range rather
-  than the section's.
-- The wash box renders in two layers — `back` and `front` — with the bike
-  between them, so a closed shutter actually covers the bike. The shutter is
-  glazed, because the reader needs to see the wash and a real cabinet needs
-  an inspection window for the same reason.
+- One WebGL context for the whole page. Each `Stage` is a plain 2D canvas
+  that hands the engine a scene state per frame; only stages on screen are
+  drawn. Resolution drops by itself when frames get slow.
+- Scroll progress lives in a ref, never in React state. `useScrub` damps it
+  and writes `--in` / `--out` on elements with `data-from` / `data-to`, so
+  type and picture move on the same clock.
+- Camera moves are keyframe lists (`FILM`, `VIEWS`) run through a
+  Catmull-Rom spline. To recut a section, edit the list.
+- Mud is a shader layer on every bike material with a world-space wipe
+  plane, so it comes off exactly where the brush is.
+- Lettering on frame, tyres and shell is canvas text and is painted again
+  once the webfonts have arrived.
 - Nothing branches its markup on `useReducedMotion()`. That hook is false
   during SSR, so a branch tears hydration. Reduced motion is handled once by
   `<MotionConfig reducedMotion="user">` and by the CSS block in

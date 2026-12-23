@@ -14,7 +14,7 @@ import {
   type PaymentResult,
 } from "@/lib/payments";
 import { BoxThumb } from "@/components/product/BoxThumb";
-import { WashScene } from "@/components/product/WashScene";
+import { MachineView } from "@/components/three/MachineView";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Field, SelectField, TextAreaField, ChoiceCard } from "@/components/ui/Field";
 import { Mono, Seam } from "@/components/ui/Primitives";
@@ -604,7 +604,7 @@ function Success({ result, lead }: { result: PaymentResult; lead: string | null 
         </dl>
 
         <div className="mt-10 overflow-hidden rounded-[5px] border border-[var(--edge)] bg-[#0a0c0d] p-4">
-          <WashScene progress={0.9} bikeId="enduro" />
+          <MachineView bikeId="enduro" mode="clean" />
         </div>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">

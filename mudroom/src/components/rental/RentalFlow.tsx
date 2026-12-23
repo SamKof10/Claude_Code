@@ -17,7 +17,7 @@ import {
   type VolumeId,
 } from "@/lib/rental";
 import { formatPrice } from "@/lib/products";
-import { WashScene } from "@/components/product/WashScene";
+import { MachineView } from "@/components/three/MachineView";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Field, SelectField, TextAreaField, ChoiceCard } from "@/components/ui/Field";
 import { DemoNote, Mono, Seam } from "@/components/ui/Primitives";
@@ -374,7 +374,7 @@ export function RentalFlow({
                     </dl>
 
                     <div className="mt-10 overflow-hidden rounded-[5px] border border-[var(--edge)] bg-[#0a0c0d] p-4">
-                      <WashScene progress={0.12} bikeId="downhill" />
+                      <MachineView bikeId="downhill" />
                     </div>
 
                     <div className="mt-8 flex flex-col gap-3 sm:flex-row">

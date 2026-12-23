@@ -22,7 +22,7 @@ import {
 } from "@/lib/products";
 import { useCart } from "@/lib/cart";
 import { useToast } from "@/components/ui/Toast";
-import { WashScene } from "@/components/product/WashScene";
+import { MachineView } from "@/components/three/MachineView";
 import { Button } from "@/components/ui/Button";
 import { ChoiceCard } from "@/components/ui/Field";
 import { Reveal, TextReveal } from "@/components/ui/Reveal";
@@ -76,9 +76,9 @@ export function BuySection() {
         <Reveal className="lg:sticky lg:top-24 lg:self-start">
           <div
             ref={artRef}
-            className="overflow-hidden rounded-[6px] border border-[var(--edge)] bg-[#0a0c0d] p-4 sm:p-6"
+            className="overflow-hidden rounded-[6px] border border-[var(--edge)] bg-[#0b0d0e]"
           >
-            <WashScene progress={0.02} bikeless shell={getShell(shell).hex} />
+            <MachineView shell={getShell(shell).hex} />
           </div>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
